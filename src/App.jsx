@@ -170,6 +170,16 @@ export default function App() {
                 {game.gameDate} · {game.stadium} ·{' '}
                 {game.myTeam} {game.myScore} : {game.opponentScore} {game.opponent}
                 {' · '}{getGameResult(game.myScore, game.opponentScore)}
+              <button
+                type="button"
+                onClick={() => {
+                  setGames((previousGames) =>
+                    previousGames.filter((item) => item.id !== game.id)
+                  )
+                }}
+              >
+                삭제
+              </button>  
               </li>
             ))}
           </ul>
