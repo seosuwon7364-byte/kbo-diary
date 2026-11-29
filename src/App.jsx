@@ -20,7 +20,9 @@ export default function App() {
   const [myScore, setMyScore] = useState('')
   const [opponentScore, setOpponentScore] = useState('')
   const [games, setGames] = useState([])
+  const [editingId, setEditingId] = useState(null)
 
+  const isEditing = editingId !== null
   const myRuns = Number(myScore)
   const opponentRuns = Number(opponentScore)
   const hasBothScores = myScore !== '' && opponentScore !== ''
@@ -37,13 +39,31 @@ export default function App() {
     }
   }
 
-  function handleAddGame(event) {
-    event.preventDefault()
+  function startEditing(game) {
+    setEditingId(game.id)
+    setGameDate(game.gameDate)
+    setStadium(game.stadium)
+    setMyTeam(game.myTeam)
+    setOpponent(game.opponent)
+    setMyScore(String(game.myScore))
+    setOpponentScore(String(game.opponentScore))
+  }
 
+  function finishEditing() {
+    setEditingId(null)
+    setGameDate('')
+    setStadium('')
+    setMyTeam('')
+    setOpponent('')
+    setMyScore('')
+    setOpponentScore('')
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault()
     if (!hasBothScores || !validScores) return
 
-    const newGame = {
-      id: crypto.randomUUID(),
+    const values = {
       gameDate,
       stadium: stadium.trim(),
       myTeam,
@@ -52,16 +72,36 @@ export default function App() {
       opponentScore: opponentRuns,
     }
 
-    setGames((previousGames) => [newGame, ...previousGames])
-    setMyScore('')
-    setOpponentScore('')
+    if (isEditing) {
+      setGames((previousGames) =>
+        previousGames.map((game) =>
+          game.id === editingId ? { ...game, ...values } : game
+        )
+      )
+      finishEditing()
+    } else {
+      const newGame = { id: crypto.randomUUID(), ...values }
+      setGames((previousGames) => [newGame, ...previousGames])
+      setMyScore('')
+      setOpponentScore('')
+    }
+  }
+
+  function deleteGame(id) {
+    setGames((previousGames) => previousGames.filter((game) => game.id !== id))
+
+    if (editingId === id) {
+      finishEditing()
+    }
   }
 
   return (
     <main>
       <h1>나의 KBO 직관 기록장</h1>
 
-      <form onSubmit={handleAddGame}>
+      <form onSubmit={handleSubmit}>
+        {isEditing && <h2>직관 기록 수정</h2>}
+
         <div>
           <label>
             직관 날짜
@@ -155,7 +195,13 @@ export default function App() {
           <p>{myTeam} 경기 결과: {getGameResult(myRuns, opponentRuns)}</p>
         )}
 
-        <button type="submit">기록 추가</button>
+        <button type="submit">
+          {isEditing ? '수정 저장' : '기록 추가'}
+        </button>
+
+        {isEditing && (
+          <button type="button" onClick={finishEditing}>수정 취소</button>
+        )}
       </form>
 
       <section>
@@ -169,22 +215,19 @@ export default function App() {
               <li key={game.id}>
                 {game.gameDate} · {game.stadium} ·{' '}
                 {game.myTeam} {game.myScore} : {game.opponentScore} {game.opponent}
-                {' · '}{getGameResult(game.myScore, game.opponentScore)}
-              <button
-                type="button"
-                onClick={() => {
-                  setGames((previousGames) =>
-                    previousGames.filter((item) => item.id !== game.id)
-                  )
-                }}
-              >
-                삭제
-              </button>  
+                {' · '}{getGameResult(game.myScore, game.opponentScore)}{' '}
+                <button type="button" onClick={() => startEditing(game)}>
+                  수정
+                </button>
+                <button type="button" onClick={() => deleteGame(game.id)}>
+                  삭제
+                </button>
               </li>
             ))}
           </ul>
         )}
       </section>
+
       <GameStats games={games} />
     </main>
   )
