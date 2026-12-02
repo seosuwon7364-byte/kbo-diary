@@ -1,53 +1,22 @@
 :root {
-  --text: #6b6375;
-  --text-h: #08060d;
-  --bg: #fff;
-  --border: #e5e4e7;
-  --code-bg: #f4f3ec;
-  --accent: #aa3bff;
-  --accent-bg: rgba(170, 59, 255, 0.1);
-  --accent-border: rgba(170, 59, 255, 0.5);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  font-family: "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+  line-height: 1.5;
+  color-scheme: light;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  --text: #192e2a;
+  --muted: #52665e;
+  --page: #f2f6f2;
+  --surface: #ffffff;
+  --line: #d5dfd8;
+  --green: #17563e;
+  --red: #943f36;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
   color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  background: var(--page);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+* {
+  box-sizing: border-box;
 }
 
 body {
@@ -55,61 +24,202 @@ body {
 }
 
 #root {
-  width: 1126px;
-  max-width: 100%;
+  width: min(760px, 100%);
   margin: 0 auto;
-  text-align: center;
-  border-inline: 1px solid var(--border);
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-}
-
-h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
+  padding: 24px 20px 56px;
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
-  margin: 32px 0;
-  @media (max-width: 1024px) {
-    font-size: 36px;
-    margin: 20px 0;
-  }
+  margin: 20px 0 24px;
+  font-size: clamp(28px, 5vw, 42px);
+  line-height: 1.2;
+  letter-spacing: -0.05em;
 }
+
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
-  margin: 0 0 8px;
-  @media (max-width: 1024px) {
-    font-size: 20px;
-  }
+  margin: 0 0 12px;
+  font-size: 21px;
+  line-height: 1.35;
 }
+
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+/* 로그인한 계정과 로그아웃 버튼 */
+#root > p {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+/* 입력 폼, 경기 목록, 직관 통계 */
+main > form,
+main > section {
+  margin-bottom: 16px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+/* 날짜, 구장, 팀, 점수 입력칸의 시작 위치를 맞춤 */
+form label {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+}
+
+input,
+select,
+button {
+  font: inherit;
+}
+
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #aebeb4;
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--surface);
+}
+
+form > div > p {
+  margin: 4px 0 0 112px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+button {
+  min-height: 38px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: #edf3ee;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+button[type="submit"] {
+  min-height: 44px;
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+  font-weight: 700;
+}
+
+button[type="submit"]:hover:enabled {
+  background: #10432f;
+}
+
+:focus-visible {
+  outline: 3px solid #39805f;
+  outline-offset: 2px;
+}
+
+/* 경기 기록마다 구분선을 넣고 기본 글머리표를 없앰 */
+section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+section li {
+  padding: 12px 0;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+
+section li + li {
+  border-top: 1px solid var(--line);
+}
+
+li > button {
+  vertical-align: middle;
+  font-size: 14px;
 }
 
 li > button + button {
   margin-left: 8px;
+  color: var(--red);
+}
+
+p[role="alert"] {
+  color: var(--red);
+}
+
+@media (max-width: 540px) {
+  #root {
+    padding: 16px 12px 36px;
+  }
+
+  main > form,
+  main > section {
+    padding: 16px;
+  }
+
+  form label {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  form > div > p {
+    margin-left: 0;
+  }
+}
+:root {
+  --text: #30252a;
+  --muted: #705b63;
+  --page: #fbf4f5;
+  --border-rose: #c9afb7;
+  --line: #e5d4d9;
+  --burgundy: #862744;
+  --red: #a72c3d;
+}
+
+input,
+select {
+  border-color: var(--border-rose);
+}
+
+button:hover:enabled {
+  background: #f8e9ed;
+}
+
+button[type="submit"] {
+  border-color: var(--burgundy);
+  background: var(--burgundy);
+}
+
+button[type="submit"]:hover:enabled {
+  background: #681d35;
+}
+
+:focus-visible {
+  outline-color: var(--burgundy);
 }
