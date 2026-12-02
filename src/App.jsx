@@ -1,5 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import GameStats from './GameStats'
+import { auth } from './firebase.js'
+import {
+  addGame,
+  subscribeToGames,
+  updateGame,
+  removeGame,
+} from './gameRepository.js'
 
 const teams = [
   'KIA', '삼성', 'LG', '두산', 'KT',
@@ -19,8 +26,22 @@ export default function App() {
   const [opponent, setOpponent] = useState('')
   const [myScore, setMyScore] = useState('')
   const [opponentScore, setOpponentScore] = useState('')
+
   const [games, setGames] = useState([])
   const [editingId, setEditingId] = useState(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [loadError, setLoadError] = useState('')
+
+  const userId = auth.currentUser?.uid
+
+  useEffect(() => {
+    if (!userId) return
+
+    return subscribeToGames(userId, setGames, (error) => {
+      setLoadError(`경기 기록을 불러오지 못했어요. (${error.code})`)
+    })
+  }, [userId])
 
   const isEditing = editingId !== null
   const myRuns = Number(myScore)
@@ -40,6 +61,7 @@ export default function App() {
   }
 
   function startEditing(game) {
+    setSaveError('')
     setEditingId(game.id)
     setGameDate(game.gameDate)
     setStadium(game.stadium)
@@ -57,11 +79,12 @@ export default function App() {
     setOpponent('')
     setMyScore('')
     setOpponentScore('')
+    setSaveError('')
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    if (!hasBothScores || !validScores) return
+    if (isSaving || !hasBothScores || !validScores) return
 
     const values = {
       gameDate,
@@ -72,26 +95,41 @@ export default function App() {
       opponentScore: opponentRuns,
     }
 
-    if (isEditing) {
-      setGames((previousGames) =>
-        previousGames.map((game) =>
-          game.id === editingId ? { ...game, ...values } : game
-        )
-      )
-      finishEditing()
-    } else {
-      const newGame = { id: crypto.randomUUID(), ...values }
-      setGames((previousGames) => [newGame, ...previousGames])
-      setMyScore('')
-      setOpponentScore('')
+    setSaveError('')
+    setIsSaving(true)
+
+    try {
+      if (isEditing) {
+        await updateGame(editingId, values)
+        finishEditing()
+      } else {
+        await addGame(values)
+        setMyScore('')
+        setOpponentScore('')
+      }
+    } catch (error) {
+      setSaveError(`경기 기록을 저장하지 못했어요. (${error.code ?? error.message})`)
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  function deleteGame(id) {
-    setGames((previousGames) => previousGames.filter((game) => game.id !== id))
+  async function deleteGame(id) {
+    if (isSaving || !window.confirm('이 경기 기록을 삭제할까요?')) return
 
-    if (editingId === id) {
-      finishEditing()
+    setSaveError('')
+    setIsSaving(true)
+
+    try {
+      await removeGame(id)
+
+      if (editingId === id) {
+        finishEditing()
+      }
+    } catch (error) {
+      setSaveError(`경기 기록을 삭제하지 못했어요. (${error.code ?? error.message})`)
+    } finally {
+      setIsSaving(false)
     }
   }
 
@@ -195,17 +233,22 @@ export default function App() {
           <p>{myTeam} 경기 결과: {getGameResult(myRuns, opponentRuns)}</p>
         )}
 
-        <button type="submit">
-          {isEditing ? '수정 저장' : '기록 추가'}
+        {saveError && <p role="alert">{saveError}</p>}
+
+        <button type="submit" disabled={isSaving}>
+          {isSaving ? '저장 중…' : isEditing ? '수정 저장' : '기록 추가'}
         </button>
 
         {isEditing && (
-          <button type="button" onClick={finishEditing}>수정 취소</button>
+          <button type="button" disabled={isSaving} onClick={finishEditing}>
+            수정 취소
+          </button>
         )}
       </form>
 
       <section>
         <h2>내 직관 기록 ({games.length}경기)</h2>
+        {loadError && <p role="alert">{loadError}</p>}
 
         {games.length === 0 ? (
           <p>아직 등록한 경기가 없어요.</p>
@@ -216,10 +259,19 @@ export default function App() {
                 {game.gameDate} · {game.stadium} ·{' '}
                 {game.myTeam} {game.myScore} : {game.opponentScore} {game.opponent}
                 {' · '}{getGameResult(game.myScore, game.opponentScore)}{' '}
-                <button type="button" onClick={() => startEditing(game)}>
+
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => startEditing(game)}
+                >
                   수정
                 </button>
-                <button type="button" onClick={() => deleteGame(game.id)}>
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => deleteGame(game.id)}
+                >
                   삭제
                 </button>
               </li>
