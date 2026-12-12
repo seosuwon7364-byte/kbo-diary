@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react'
 import GameStats from './GameStats'
 import { auth } from './firebase.js'
 import * as gameRepository from './gameRepository.js'
+import { DeleteGameCommand } from './gameCommands.js'
 import {
-  AddGameCommand,
-  UpdateGameCommand,
-  DeleteGameCommand,
-} from './gameCommands.js'
+  AddGameState,
+  EditGameState
+} from './gameFormStates.js'
 
 const teams = [
   'KIA', '삼성', 'LG', '두산', 'KT',
@@ -28,7 +28,9 @@ export default function App() {
   const [opponentScore, setOpponentScore] = useState('')
 
   const [games, setGames] = useState([])
-  const [editingId, setEditingId] = useState(null)
+  const [formState, setFormState] = useState(
+    () => new AddGameState()
+  )
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -46,7 +48,8 @@ export default function App() {
     })
   }, [userId])
 
-  const isEditing = editingId !== null
+  const editingId = formState.editingId
+  const isEditing = formState.isEditing
   const myRuns = Number(myScore)
   const opponentRuns = Number(opponentScore)
   const hasBothScores = myScore !== '' && opponentScore !== ''
@@ -65,7 +68,7 @@ export default function App() {
 
   function startEditing(game) {
     setSaveError('')
-    setEditingId(game.id)
+    setFormState(new EditGameState(game.id))
     setGameDate(game.gameDate)
     setStadium(game.stadium)
     setMyTeam(game.myTeam)
@@ -75,7 +78,7 @@ export default function App() {
   }
 
   function finishEditing() {
-    setEditingId(null)
+    setFormState(new AddGameState())
     setGameDate('')
     setStadium('')
     setMyTeam('')
@@ -102,18 +105,18 @@ export default function App() {
     setIsSaving(true)
 
     try {
-      if (isEditing) {
-        const command = new UpdateGameCommand(
-          gameRepository, editingId, values
-        )
-        await command.execute()
-        finishEditing()
-      } else {
-        const command = new AddGameCommand(gameRepository, values)
-        await command.execute()
-        setMyScore('')
-        setOpponentScore('')
-      }
+      const command = formState.createCommand(
+        gameRepository, values
+      )
+      await command.execute()
+      
+      formState.afterSave({
+        clearScores: () => {
+          setMyScore('')
+          setOpponentScore('')
+        },
+        finishEditing
+      })
     } catch (error) {
       setSaveError(`경기 기록을 저장하지 못했어요. (${error.code ?? error.message})`)
     } finally {
