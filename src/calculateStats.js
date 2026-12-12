@@ -1,4 +1,6 @@
-export function calculateStats(games) {
+import { standardWinRate } from './winRateStrategies.js'
+
+export function calculateStats(games, strategy = standardWinRate) {
   let wins = 0
   let losses = 0
   let draws = 0
@@ -13,10 +15,11 @@ export function calculateStats(games) {
     }
   }
 
-  const decidedGames = wins + losses
-  const winRate = decidedGames > 0
-    ? `${Math.round((wins / decidedGames) * 100)}%`
-    : '계산 전'
+  const rate = strategy.calculate(wins, losses, draws)
+
+  const winRate = rate === null
+    ? '계산 전'
+    : `${rate}%`
 
   return { wins, losses, draws, winRate }
 }
