@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import GameStats from './GameStats'
 import { auth } from './firebase.js'
+import * as gameRepository from './gameRepository.js'
 import {
-  addGame,
-  subscribeToGames,
-  updateGame,
-  removeGame,
-} from './gameRepository.js'
+  AddGameCommand,
+  UpdateGameCommand,
+  DeleteGameCommand,
+} from './gameCommands.js'
 
 const teams = [
   'KIA', '삼성', 'LG', '두산', 'KT',
@@ -38,7 +38,7 @@ export default function App() {
   useEffect(() => {
     if (!userId) return
 
-    return subscribeToGames(userId, [ 
+    return gameRepository.subscribeToGames(userId, [
       setGames,
       () => setLoadError('')
     ], (error) => {
@@ -103,10 +103,14 @@ export default function App() {
 
     try {
       if (isEditing) {
-        await updateGame(editingId, values)
+        const command = new UpdateGameCommand(
+          gameRepository, editingId, values
+        )
+        await command.execute()
         finishEditing()
       } else {
-        await addGame(values)
+        const command = new AddGameCommand(gameRepository, values)
+        await command.execute()
         setMyScore('')
         setOpponentScore('')
       }
@@ -124,7 +128,8 @@ export default function App() {
     setIsSaving(true)
 
     try {
-      await removeGame(id)
+      const command = new DeleteGameCommand(gameRepository, id)
+      await command.execute()
 
       if (editingId === id) {
         finishEditing()
