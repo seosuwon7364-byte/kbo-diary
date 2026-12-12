@@ -38,7 +38,10 @@ export default function App() {
   useEffect(() => {
     if (!userId) return
 
-    return subscribeToGames(userId, setGames, (error) => {
+    return subscribeToGames(userId, [ 
+      setGames,
+      () => setLoadError('')
+    ], (error) => {
       setLoadError(`경기 기록을 불러오지 못했어요. (${error.code})`)
     })
   }, [userId])
