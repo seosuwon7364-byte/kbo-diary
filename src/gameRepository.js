@@ -4,6 +4,7 @@ import {
   orderBy, query, serverTimestamp, updateDoc,
 } from 'firebase/firestore'
 import { auth, db } from './firebase.js'
+import { FirestoreGameAdapter } from './firestoreGameAdapter.js'
 
 export async function addGame(game) {
   const user = auth.currentUser
@@ -37,12 +38,11 @@ export function subscribeToGames(userId, observers, onError) {
   const newestFirst = query(gamesRef, orderBy('createdAt', 'desc'))
 
   const unsubscribe = onSnapshot(newestFirst, (snapshot) => {
-    const games = snapshot.docs.map((doc) => ({
-      ...doc.data(),
-      id: doc.id,
-    }))
+    const adapter = new FirestoreGameAdapter(snapshot)
+    const games = adapter.getGames()
+    
+    gameObserver.notify(games)      
 
-    gameObserver.notify(games)
   }, onError)
 
   return () => {
