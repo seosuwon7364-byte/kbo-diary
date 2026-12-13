@@ -23,7 +23,7 @@ jobs:
         run: npm ci
 
       - name: Run tests
-        run: node --test src/calculateStats.test.js
+        run: node --test src/*.test.js
 
       - name: Build
         run: npm run build
