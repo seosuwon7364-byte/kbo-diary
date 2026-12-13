@@ -1,3 +1,4 @@
+import { validateGame } from './gameValidators.js'
 import { useEffect, useState } from 'react'
 import GameStats from './GameStats'
 import { auth } from './firebase.js'
@@ -90,15 +91,22 @@ export default function App() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (isSaving || !hasBothScores || !validScores) return
+    if (isSaving) return
 
     const values = {
       gameDate,
       stadium: stadium.trim(),
       myTeam,
       opponent,
-      myScore: myRuns,
-      opponentScore: opponentRuns,
+      myScore: myScore === '' ? null : myRuns,
+      opponentScore: opponentScore === '' ? null : opponentRuns,
+    }
+
+    const validationError = validateGame(values)
+
+    if (validationError) {
+      setSaveError(validationError)
+      return
     }
 
     setSaveError('')
