@@ -1,8 +1,10 @@
+import { GameObserver } from './gameObserver.js'
 import {
   addDoc, collection, deleteDoc, doc, onSnapshot,
   orderBy, query, serverTimestamp, updateDoc,
 } from 'firebase/firestore'
 import { auth, db } from './firebase.js'
+import { FirestoreGameAdapter } from './firestoreGameAdapter.js'
 
 export async function addGame(game) {
   const user = auth.currentUser
@@ -20,17 +22,33 @@ export async function addGame(game) {
 
   return savedGame.id
 }
-export function subscribeToGames(userId, onChange, onError) {
+
+export function subscribeToGames(userId, observers, onError) {
+  const gameObserver = new GameObserver()
+
+  const callbacks = Array.isArray(observers)
+    ? observers
+    : [observers]
+
+  const subscriptions = callbacks.map(
+    (observer) => gameObserver.subscribe(observer)
+  )
+
   const gamesRef = collection(db, 'users', userId, 'games')
   const newestFirst = query(gamesRef, orderBy('createdAt', 'desc'))
 
-  return onSnapshot(newestFirst, (snapshot) => {
-    const games = snapshot.docs.map((doc) => ({
-      ...doc.data(),
-      id: doc.id,
-    }))
-    onChange(games)
+  const unsubscribe = onSnapshot(newestFirst, (snapshot) => {
+    const adapter = new FirestoreGameAdapter(snapshot)
+    const games = adapter.getGames()
+    
+    gameObserver.notify(games)      
+
   }, onError)
+
+  return () => {
+    unsubscribe()
+    subscriptions.forEach((remove) => remove())
+  }
 }
 
 function getGameRef(gameId) {

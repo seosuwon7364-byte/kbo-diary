@@ -1,11 +1,5 @@
 import { useEffect, useState } from 'react'
-import {
-  createUserWithEmailAndPassword,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  signOut,
-} from 'firebase/auth'
-import { auth } from './firebase.js'
+import { authFacade } from './authFacade.js'
 
 export default function AuthGate({ children }) {
   const [user, setUser] = useState(null)
@@ -17,7 +11,7 @@ export default function AuthGate({ children }) {
   const [message, setMessage] = useState('')
 
   useEffect(() => {
-    return onAuthStateChanged(auth, (currentUser) => {
+    return authFacade.subscribe((currentUser) => {
       setUser(currentUser)
       setLoading(false)
     })
@@ -30,9 +24,9 @@ export default function AuthGate({ children }) {
 
     try {
       if (signUp) {
-        await createUserWithEmailAndPassword(auth, email.trim(), password)
+        await authFacade.register(email, password)
       } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password)
+        await authFacade.login(email, password)
       }
       setPassword('')
       setSignUp(false)
@@ -56,7 +50,7 @@ export default function AuthGate({ children }) {
       <>
         <p>
           {user.email}{' '}
-          <button onClick={() => signOut(auth)}>로그아웃</button>
+          <button onClick={() => authFacade.logout()}>로그아웃</button>
         </p>
         {children}
       </>

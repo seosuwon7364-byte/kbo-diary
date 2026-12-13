@@ -1,12 +1,13 @@
+import { validateGame } from './gameValidators.js'
 import { useEffect, useState } from 'react'
 import GameStats from './GameStats'
 import { auth } from './firebase.js'
+import * as gameRepository from './gameRepository.js'
+import { DeleteGameCommand } from './gameCommands.js'
 import {
-  addGame,
-  subscribeToGames,
-  updateGame,
-  removeGame,
-} from './gameRepository.js'
+  AddGameState,
+  EditGameState
+} from './gameFormStates.js'
 
 const teams = [
   'KIA', '삼성', 'LG', '두산', 'KT',
@@ -28,7 +29,9 @@ export default function App() {
   const [opponentScore, setOpponentScore] = useState('')
 
   const [games, setGames] = useState([])
-  const [editingId, setEditingId] = useState(null)
+  const [formState, setFormState] = useState(
+    () => new AddGameState()
+  )
   const [isSaving, setIsSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -38,12 +41,16 @@ export default function App() {
   useEffect(() => {
     if (!userId) return
 
-    return subscribeToGames(userId, setGames, (error) => {
+    return gameRepository.subscribeToGames(userId, [
+      setGames,
+      () => setLoadError('')
+    ], (error) => {
       setLoadError(`경기 기록을 불러오지 못했어요. (${error.code})`)
     })
   }, [userId])
 
-  const isEditing = editingId !== null
+  const editingId = formState.editingId
+  const isEditing = formState.isEditing
   const myRuns = Number(myScore)
   const opponentRuns = Number(opponentScore)
   const hasBothScores = myScore !== '' && opponentScore !== ''
@@ -62,7 +69,7 @@ export default function App() {
 
   function startEditing(game) {
     setSaveError('')
-    setEditingId(game.id)
+    setFormState(new EditGameState(game.id))
     setGameDate(game.gameDate)
     setStadium(game.stadium)
     setMyTeam(game.myTeam)
@@ -72,7 +79,7 @@ export default function App() {
   }
 
   function finishEditing() {
-    setEditingId(null)
+    setFormState(new AddGameState())
     setGameDate('')
     setStadium('')
     setMyTeam('')
@@ -84,29 +91,40 @@ export default function App() {
 
   async function handleSubmit(event) {
     event.preventDefault()
-    if (isSaving || !hasBothScores || !validScores) return
+    if (isSaving) return
 
     const values = {
       gameDate,
       stadium: stadium.trim(),
       myTeam,
       opponent,
-      myScore: myRuns,
-      opponentScore: opponentRuns,
+      myScore: myScore === '' ? null : myRuns,
+      opponentScore: opponentScore === '' ? null : opponentRuns,
+    }
+
+    const validationError = validateGame(values)
+
+    if (validationError) {
+      setSaveError(validationError)
+      return
     }
 
     setSaveError('')
     setIsSaving(true)
 
     try {
-      if (isEditing) {
-        await updateGame(editingId, values)
-        finishEditing()
-      } else {
-        await addGame(values)
-        setMyScore('')
-        setOpponentScore('')
-      }
+      const command = formState.createCommand(
+        gameRepository, values
+      )
+      await command.execute()
+      
+      formState.afterSave({
+        clearScores: () => {
+          setMyScore('')
+          setOpponentScore('')
+        },
+        finishEditing
+      })
     } catch (error) {
       setSaveError(`경기 기록을 저장하지 못했어요. (${error.code ?? error.message})`)
     } finally {
@@ -121,7 +139,8 @@ export default function App() {
     setIsSaving(true)
 
     try {
-      await removeGame(id)
+      const command = new DeleteGameCommand(gameRepository, id)
+      await command.execute()
 
       if (editingId === id) {
         finishEditing()

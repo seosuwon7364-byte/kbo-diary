@@ -1,5 +1,5 @@
 // Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
+import { initializeApp, getApp, getApps } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from 'firebase/firestore';
 // TODO: Add SDKs for Firebase products that you want to use
@@ -15,7 +15,23 @@ const firebaseConfig = {
   appId: "1:336421462155:web:1c1dd96a772e3f956d748e"
 };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Singleton Pattern
+let instance = null;
+
+export function getFirebaseServices() {
+  if (instance === null) {
+    const app = getApps().some(app => app.name === '[DEFAULT]')
+      ? getApp()
+      : initializeApp(firebaseConfig);
+
+    instance = Object.freeze({
+      app,
+      auth: getAuth(app),
+      db: getFirestore(app)
+    });
+  }
+
+  return instance;
+}
+
+export const { auth, db } = getFirebaseServices();
